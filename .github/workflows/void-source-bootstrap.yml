@@ -1,0 +1,42 @@
+name: Extract Void source archive
+
+on:
+  push:
+    paths:
+      - VoidLauncher-Source.zip
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract project ZIP and commit source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f VoidLauncher-Source.zip ]]; then
+            echo "No VoidLauncher-Source.zip found."
+            exit 0
+          fi
+          unzip -oq VoidLauncher-Source.zip -d .
+          rm -f VoidLauncher-Source.zip
+          test -f settings.gradle
+          test -f gradlew
+          chmod +x ./gradlew
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+users.noreply.github.com"
+          git add -A
+          git commit -m "Extract Void Launcher source archive"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          gh workflow run android.yml --ref "${GITHUB_REF_NAME}"
+        env:
+          GH_TOKEN: ${{ github.token }}
